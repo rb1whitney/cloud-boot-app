@@ -1,0 +1,13 @@
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sDisallowedPorts
+metadata:
+  name: port-8091-audit
+spec:
+  enforcementAction: audit
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Service"]
+  parameters:
+    ports:
+      - 8091

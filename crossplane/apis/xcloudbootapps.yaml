@@ -24,6 +24,14 @@ spec:
               parameters:
                 type: object
                 properties:
+                  dbEngine:
+                    type: string
+                    description: "Database engine (e.g., mysql, postgres)"
+                    default: "mysql"
+                  dbVersion:
+                    type: string
+                    description: "Database engine version"
+                    default: "8.0"
                   dbSize:
                     type: string
                     description: "Size of the database (e.g., small, medium, large)"
@@ -41,6 +49,9 @@ spec:
                   imageTag:
                     type: string
                     default: "modernized"
+                  springProfiles:
+                    type: string
+                    description: "Active Spring profiles"
                 required:
                   - bucketName
             required:

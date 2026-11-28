@@ -1,0 +1,95 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: cloud-boot-app-local
+  labels:
+    provider: local
+    cluster: k3s
+spec:
+  compositeTypeRef:
+    apiVersion: database.example.org/v1alpha1
+    kind: XCloudBootApp
+  mode: Pipeline
+  pipeline:
+  - step: patch-and-transform
+    functionRef:
+      name: function-patch-and-transform
+    input:
+      apiVersion: pt.fn.crossplane.io/v1beta1
+      kind: Resources
+      resources:
+      - name: postgres-db
+        base:
+          apiVersion: kubernetes.crossplane.io/v1alpha2
+          kind: Object
+          spec:
+            forProvider:
+              manifest:
+                apiVersion: acid.zalan.do/v1
+                kind: postgresql
+                metadata:
+                  name: cloud-boot-db
+                  namespace: cloud-boot-app
+                spec:
+                  teamId: "acid"
+                  postgresql:
+                    version: "17"
+                  numberOfInstances: 1
+                  volume:
+                    size: "1Gi"
+                  users:
+                    app: []
+                  databases:
+                    app: app
+        patches:
+        - fromFieldPath: "spec.parameters.storageGB"
+          toFieldPath: "spec.forProvider.manifest.spec.volume.size"
+          transforms:
+          - type: string
+            string:
+              type: Format
+              fmt: "%vGi"
+      - name: helm-release
+        base:
+          apiVersion: helm.crossplane.io/v1beta1
+          kind: Release
+          spec:
+            forProvider:
+              chart:
+                name: cloud-boot-app
+                repository: oci://registry-1.docker.io/rb1whitney
+                version: "0.1.0"
+              namespace: cloud-boot-app
+        patches:
+        - fromFieldPath: "spec.parameters.replicaCount"
+          toFieldPath: "spec.forProvider.values.replicaCount"
+        - fromFieldPath: "spec.parameters.imageTag"
+          toFieldPath: "spec.forProvider.values.image.tag"
+        - fromFieldPath: "spec.parameters.springProfiles"
+          toFieldPath: "spec.forProvider.values.env.spring_profiles_active"
+        - fromFieldPath: "spec.parameters.bucketName"
+          toFieldPath: "spec.forProvider.values.env.s3_bucket_name"
+        - type: FromCompositeFieldPath
+          fromFieldPath: "metadata.name"
+          toFieldPath: "spec.forProvider.values.env.spring_datasource_url"
+          transforms:
+          - type: string
+            string:
+              type: Format
+              fmt: "jdbc:postgresql://cloud-boot-db.cloud-boot-app.svc.cluster.local:5432/app"
+        - fromFieldPath: "spec.parameters.dbSize"
+          toFieldPath: "spec.forProvider.values.resources.limits.memory"
+          transforms:
+          - type: map
+            map:
+              small: "512Mi"
+              medium: "1Gi"
+              large: "2Gi"
+        - fromFieldPath: "spec.parameters.dbSize"
+          toFieldPath: "spec.forProvider.values.resources.requests.memory"
+          transforms:
+          - type: map
+            map:
+              small: "512Mi"
+              medium: "1Gi"
+              large: "2Gi"

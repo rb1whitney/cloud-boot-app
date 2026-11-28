@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "cloud-boot-app.fullname" . }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "cloud-boot-app.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "cloud-boot-app.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: management
+      interval: 30s
+      path: /cloud-boot-app/manage/prometheus

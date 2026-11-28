@@ -2,20 +2,29 @@
   <actions/>
   <description/>
   <keepDependencies>false</keepDependencies>
-  <properties/>
+  <properties><hudson.model.ParametersDefinitionProperty><parameterDefinitions><hudson.model.StringParameterDefinition><name>SKAFFOLD_PROFILE</name><defaultValue>local</defaultValue><description>Skaffold profile to use</description></hudson.model.StringParameterDefinition></parameterDefinitions></hudson.model.ParametersDefinitionProperty></properties>
   <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@2.71">
     <script>pipeline {
     agent any
     stages {
-        stage('build') {
+        stage('Checkout') {
             steps {
-			    git branch: 'master', credentialsId: '	rb1whitney-github', url: 'https://github.com/rb1whitney/cloud-boot-app.git'
-                sh 'mvn package -Dpackage_type=jar'
+                git branch: 'master', credentialsId: 'rb1whitney-github', url: 'https://github.com/rb1whitney/cloud-boot-app.git'
+            }
+        }
+        stage('Skaffold Build') {
+            steps {
+                sh "skaffold build --file-output=artifacts.json -p ${params.SKAFFOLD_PROFILE}"
+            }
+        }
+        stage('Skaffold Deploy') {
+            steps {
+                sh "skaffold deploy --build-artifacts=artifacts.json -p ${params.SKAFFOLD_PROFILE}"
             }
         }
     }
-}
-</script>
+    }
+    </script>
     <sandbox>true</sandbox>
   </definition>
   <triggers/>

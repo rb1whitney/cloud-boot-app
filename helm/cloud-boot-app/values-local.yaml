@@ -1,0 +1,16 @@
+# Local K3s overrides
+replicaCount: 1
+service:
+  type: ClusterIP
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: cloud-boot.homelab.internal
+      paths:
+        - path: /
+          pathType: Prefix
+database:
+  enabled: true
+  # Override with local Postgres Operator reference
+  reference: "postgres-cluster"

@@ -35,3 +35,15 @@ profiles:
           - name: cloud-boot-app
             setValues:
               env.spring_profiles_active: "mysql,prod"
+  - name: local
+    activation:
+      - command: dev
+    deploy:
+      helm:
+        releases:
+          - name: cloud-boot-app
+            valuesFiles:
+              - helm/cloud-boot-app/values.yaml
+              - helm/cloud-boot-app/values-local.yaml
+            setValues:
+              env.spring_profiles_active: "postgres,dev"

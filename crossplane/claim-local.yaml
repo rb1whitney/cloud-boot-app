@@ -1,0 +1,15 @@
+apiVersion: database.example.org/v1alpha1
+kind: CloudBootApp
+metadata:
+  name: my-cloud-boot-app-local
+  namespace: default
+spec:
+  parameters:
+    bucketName: "local-dummy-bucket"
+    dbSize: "small"
+    storageGB: 1
+    replicaCount: 1
+    imageTag: "latest"
+  compositionSelector:
+    matchLabels:
+      provider: local

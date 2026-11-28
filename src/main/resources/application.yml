@@ -1,9 +1,11 @@
 spring:
-  profiles.active: h2,dev
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:h2}
 spring.jmx:
    enabled: false
 server:
   port: 8090
+  shutdown: graceful
   servlet:
     context-path: /${project.name}/
   environment_name: ${cba_environment:dev}
@@ -29,24 +31,36 @@ spring:
   config:
     activate:
       on-profile: h2
-
 spring.datasource:
     driverClassName: org.h2.Driver
     url: jdbc:h2:mem:bootexample;MODE=MySQL
 spring.jpa:
-    hibernate.ddl-auto: update
-
+    hibernate.ddl-auto: validate
 ---
 spring:
   config:
     activate:
       on-profile: mysql
-
 spring.datasource:
-  jndi-name: java:comp/env/jdbc/mySqlDataSource
-  driverClassName: com.mysql.jdbc.Driver
-
+  url: jdbc:mysql://${DATABASE_HOST:localhost}:3306/${DATABASE_NAME:cloud_boot_db}
+  username: ${DATABASE_USERNAME:root}
+  password: ${DATABASE_PASSWORD:password}
+  driverClassName: com.mysql.cj.jdbc.Driver
 spring.jpa:
   hibernate:
-    dialect: org.hibernate.dialect.MySQLInnoDBDialect
-    ddl-auto: update
+    dialect: org.hibernate.dialect.MySQL8Dialect
+    ddl-auto: validate
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+spring.datasource:
+  url: jdbc:postgresql://${DATABASE_HOST:postgres-cluster}:5432/${DATABASE_NAME:cloud_boot_db}
+  username: ${DATABASE_USERNAME:postgres}
+  password: ${DATABASE_PASSWORD:password}
+  driverClassName: org.postgresql.Driver
+spring.jpa:
+  database-platform: org.hibernate.dialect.PostgreSQLDialect
+  hibernate:
+    ddl-auto: validate

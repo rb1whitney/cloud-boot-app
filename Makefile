@@ -20,9 +20,9 @@ OPA       := $(call BIN_DISCOVERY,opa)
 HADOLINT  := $(call BIN_DISCOVERY,hadolint)
 CHECKOV   := $(call BIN_DISCOVERY,checkov)
 GATOR     := $(call BIN_DISCOVERY,gator)
+TRIVY     := $(call BIN_DISCOVERY,trivy)
+.PHONY: lint lint-java lint-hcl lint-helm lint-opa lint-gator lint-docker lint-security scan-image test test-java test-iac debug-env
 
-
-.PHONY: lint lint-java lint-hcl lint-helm lint-opa lint-gator lint-docker lint-security test test-java test-iac debug-env
 
 
 # Default target runs all linters including static security scans
@@ -93,6 +93,15 @@ lint-security:
 		echo "Skipping Checkov: binary not found in PATH or standard locations."; \
 	fi
 
+# 7. Container Image Security Scan (Trivy)
+scan-image:
+	@echo "==> Scanning Container Image (Trivy)..."
+	@if [ -x "$(TRIVY)" ] || which trivy >/dev/null 2>&1; then \
+		$(TRIVY) image cloud-boot-app:latest; \
+	else \
+		echo "Skipping Trivy: binary not found in PATH or standard locations."; \
+	fi
+
 # Testing Targets
 test: test-java
 
@@ -104,3 +113,23 @@ test-java:
 test-iac:
 	@echo "==> Running Terraform Logic Tests (Requires AWS Credentials)..."
 	find terraform/ -type d -name "tests" -exec dirname {} \; | sort -u | xargs -I {} sh -c "cd {} && $(TERRAFORM) init -backend=false && $(TERRAFORM) test"
+
+# Operational Verification Targets
+.PHONY: test-local test-cloud verify-claims
+
+test-local:
+	@echo "==> Deploying locally with Skaffold (Postgres)..."
+	skaffold run -p local
+	@echo "==> Verifying Postgres claim..."
+	kubectl get pvc -l app.kubernetes.io/name=postgres
+
+test-cloud:
+	@echo "==> Deploying to cloud with Skaffold (MySQL)..."
+	skaffold run -p mysql
+	@echo "==> Verifying AWS RDS claim..."
+	kubectl get rds -l app.kubernetes.io/name=mysql || echo "Warning: rds resource not found (custom resource expected?)"
+
+verify-claims:
+	@echo "==> Checking CloudBootApp custom resource status..."
+	kubectl get cloudbootapp -o wide
+

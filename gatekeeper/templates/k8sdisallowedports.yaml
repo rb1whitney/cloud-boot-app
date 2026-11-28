@@ -1,0 +1,33 @@
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sdisallowedports
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sDisallowedPorts
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            ports:
+              type: array
+              items:
+                type: integer
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8sdisallowedports
+
+        violation[{"msg": msg}] {
+          input.review.object.kind == "Service"
+          port := input.review.object.spec.ports[_].port
+          is_disallowed(port)
+          msg := sprintf("Service port %v is disallowed", [port])
+        }
+
+        is_disallowed(port) {
+          disallowed_ports := input.parameters.ports
+          disallowed_ports[_] == port
+        }

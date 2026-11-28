@@ -1,0 +1,5 @@
+.git
+**/.terraform
+*.tfstate
+*.tfstate.*
+target/

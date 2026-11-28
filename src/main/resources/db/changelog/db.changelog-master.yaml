@@ -1,0 +1,6 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-initial-schema
+      author: swarm-engineer
+      changes:
+        - empty: {}

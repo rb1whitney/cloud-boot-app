@@ -20,3 +20,10 @@ spec:
           port: {{ .Values.service.port }}
         - protocol: TCP
           port: 8091 # Actuator port
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prometheus
+      ports:
+        - protocol: TCP
+          port: 8091
