@@ -5,7 +5,7 @@ image:
   repository: cloud-boot-app
   pullPolicy: Always
   tag: "modernized"
-  digest: "sha256:06497f1f91b79f225d50638e4a9e525a7aee1dc534003d6d03a1f815e19736e4" # Placeholder digest for Checkov compliance
+  digest: "" # set to pin the image, e.g. sha256:<hex>
 
 imagePullSecrets: []
 nameOverride: ""
@@ -78,3 +78,23 @@ affinity: {}
 
 env:
   spring_profiles_active: "h2,dev"
+
+# Database used by the mysql and postgres profiles
+database:
+  host: ""
+  name: cloud_boot_db
+  credentialsSecret:
+    name: ""
+    usernameKey: username
+    passwordKey: password
+
+# Secret with keys "username" and "password" for the API login. Empty: a random password is logged at start.
+auth:
+  existingSecret: ""
+
+serviceMonitor:
+  enabled: false
+
+# Namespaces allowed to reach the app besides its own pods, such as the ingress controller or Prometheus
+networkPolicy:
+  allowedNamespaces: []

@@ -18,12 +18,12 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.service.port }}
-        - protocol: TCP
-          port: 8091 # Actuator port
+    {{- range .Values.networkPolicy.allowedNamespaces }}
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: prometheus
+              kubernetes.io/metadata.name: {{ . }}
       ports:
         - protocol: TCP
-          port: 8091
+          port: {{ $.Values.service.port }}
+    {{- end }}

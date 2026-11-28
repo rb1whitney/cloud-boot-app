@@ -80,6 +80,16 @@ This project uses **Crossplane Pipeline Mode** for high-precision resource orche
 ## 5. SRE & Operations
 This project adheres to the Agentic SRE Protocol. See `runbooks/` for incident response guides and `terraform/core/sre-monitoring.tf` for the defined Golden Signals.
 
-### 5.1 Observability Prerequisites
-- **Prometheus Operator**: This project requires the Prometheus Operator to be installed in the cluster. The `ServiceMonitor` resource in the Helm chart depends on the `monitoring.coreos.com/v1` API group.
-- **Metrics Scraping**: Prometheus must be configured to discover `ServiceMonitor` resources in the application namespace. Ensure the Prometheus instance has the necessary RBAC permissions and label selectors configured.
+### 5.1 Running It
+| Endpoint (port 8090, context `/cloud-boot-app`) | Access |
+| :--- | :--- |
+| `/actuator/health/liveness`, `/actuator/health/readiness` | Open; readiness includes the database |
+| `/actuator/prometheus` | Login required |
+| `/api/v1/data` | Login required |
+
+- **Database:** `mysql` and `postgres` profiles read `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`. In Helm set `database.host` and `database.credentialsSecret.name`. Liquibase creates and upgrades the schema.
+- **Login:** set `auth.existingSecret` to a Secret with keys `username` and `password`. Without it a random password is logged at start.
+- **Network:** the chart's NetworkPolicy admits only the app's own pods; list ingress or monitoring namespaces in `networkPolicy.allowedNamespaces`.
+
+### 5.2 Observability Prerequisites
+- Set `serviceMonitor.enabled=true` only where the Prometheus Operator is installed (`monitoring.coreos.com/v1`). It needs `auth.existingSecret` to scrape.

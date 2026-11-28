@@ -40,6 +40,12 @@ spec:
             forProvider:
               region: us-east-1
               dbName: cloudbootapp
+              username: cbadmin
+              autoGeneratePassword: true
+              passwordSecretRef:
+                namespace: crossplane-system
+                name: rds-master-password
+                key: password
               skipFinalSnapshot: false
             writeConnectionSecretToRef:
               namespace: cloud-boot-app
@@ -62,6 +68,15 @@ spec:
         - type: ToCompositeFieldPath
           fromFieldPath: "status.atProvider.endpoint"
           toFieldPath: "status.dbEndpoint"
+        # JDBC names the postgres engine "postgresql"
+        - type: ToCompositeFieldPath
+          fromFieldPath: "spec.forProvider.engine"
+          toFieldPath: "status.jdbcScheme"
+          transforms:
+          - type: map
+            map:
+              mysql: mysql
+              postgres: postgresql
       - name: helm-release
         base:
           apiVersion: helm.crossplane.io/v1beta1
@@ -71,26 +86,39 @@ spec:
               chart:
                 name: cloud-boot-app
                 repository: oci://registry-1.docker.io/rb1whitney
-                version: "0.1.0"
+                version: "0.2.0"
               namespace: cloud-boot-app
+              values:
+                database:
+                  credentialsSecret:
+                    name: rds-conn
         patches:
         - fromFieldPath: "spec.parameters.replicaCount"
           toFieldPath: "spec.forProvider.values.replicaCount"
         - fromFieldPath: "spec.parameters.imageTag"
           toFieldPath: "spec.forProvider.values.image.tag"
+        # profile follows the engine unless the claim names one
+        - fromFieldPath: "spec.parameters.dbEngine"
+          toFieldPath: "spec.forProvider.values.env.spring_profiles_active"
+          transforms:
+          - type: map
+            map:
+              mysql: mysql
+              postgres: postgres
         - fromFieldPath: "spec.parameters.springProfiles"
           toFieldPath: "spec.forProvider.values.env.spring_profiles_active"
         - type: FromCompositeFieldPath
           fromFieldPath: "status.s3BucketName"
           toFieldPath: "spec.forProvider.values.env.s3_bucket_name"
-        - type: FromCompositeFieldPath
-          fromFieldPath: "status.dbEndpoint"
-          toFieldPath: "spec.forProvider.values.env.spring_datasource_url"
-          transforms:
-          - type: string
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: "status.jdbcScheme"
+            - fromFieldPath: "status.dbEndpoint"
+            strategy: string
             string:
-              type: Format
-              fmt: "jdbc:postgresql://%v:5432/cloudbootapp"
+              fmt: "jdbc:%s://%s/cloudbootapp"
+          toFieldPath: "spec.forProvider.values.env.spring_datasource_url"
         - fromFieldPath: "spec.parameters.dbSize"
           toFieldPath: "spec.forProvider.values.resources.limits.memory"
           transforms:

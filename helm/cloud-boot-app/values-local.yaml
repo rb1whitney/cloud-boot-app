@@ -1,4 +1,4 @@
-# Local K3s overrides
+# Local K3s overrides (Zalando Postgres Operator, Traefik)
 replicaCount: 1
 service:
   type: ClusterIP
@@ -11,6 +11,9 @@ ingress:
         - path: /
           pathType: Prefix
 database:
-  enabled: true
-  # Override with local Postgres Operator reference
-  reference: "postgres-cluster"
+  host: postgres-cluster
+  name: cloud_boot_db
+  credentialsSecret:
+    name: postgres.postgres-cluster.credentials.postgresql.acid.zalan.do
+networkPolicy:
+  allowedNamespaces: ["kube-system"]

@@ -5,6 +5,11 @@ metadata:
   namespace: {{ .Release.Namespace | quote }}
   labels:
     {{- include "cloud-boot-app.labels" . | nindent 4 }}
+  {{- if not .Values.image.digest }}
+  annotations:
+    # set image.digest to pin; a placeholder digest would make the image unpullable
+    checkov.io/skip1: CKV_K8S_43=image.digest is optional
+  {{- end }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
@@ -39,17 +44,23 @@ spec:
             - name: http
               containerPort: {{ .Values.service.port }}
               protocol: TCP
-            - name: management
-              containerPort: 8091
-              protocol: TCP
+          # allows a slow first start (JVM plus migrations) without a liveness restart
+          startupProbe:
+            httpGet:
+              path: /cloud-boot-app/actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
           livenessProbe:
             httpGet:
-              path: /cloud-boot-app/manage/health
-              port: management
+              path: /cloud-boot-app/actuator/health/liveness
+              port: http
+            timeoutSeconds: 3
           readinessProbe:
             httpGet:
-              path: /cloud-boot-app/manage/health
-              port: management
+              path: /cloud-boot-app/actuator/health/readiness
+              port: http
+            timeoutSeconds: 5
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           env:
@@ -57,6 +68,53 @@ spec:
             - name: {{ $key | upper }}
               value: {{ $value | quote }}
             {{- end }}
+            {{- with .Values.database.host }}
+            - name: DATABASE_HOST
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.database.name }}
+            - name: DATABASE_NAME
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.database.credentialsSecret }}
+            {{- if .name }}
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .name }}
+                  key: {{ .usernameKey }}
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .name }}
+                  key: {{ .passwordKey }}
+            {{- end }}
+            {{- end }}
+            {{- with .Values.auth.existingSecret }}
+            - name: SPRING_SECURITY_USER_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: username
+            - name: SPRING_SECURITY_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: password
+            {{- end }}
+          # the root filesystem is read-only; Tomcat and the log file need these
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /var/log/cloud-boot-app
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: logs
+          emptyDir:
+            sizeLimit: 128Mi
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

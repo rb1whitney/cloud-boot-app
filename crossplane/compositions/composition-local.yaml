@@ -58,8 +58,14 @@ spec:
               chart:
                 name: cloud-boot-app
                 repository: oci://registry-1.docker.io/rb1whitney
-                version: "0.1.0"
+                version: "0.2.0"
               namespace: cloud-boot-app
+              values:
+                env:
+                  spring_profiles_active: "postgres,dev"
+                database:
+                  credentialsSecret:
+                    name: app.cloud-boot-db.credentials.postgresql.acid.zalan.do
         patches:
         - fromFieldPath: "spec.parameters.replicaCount"
           toFieldPath: "spec.forProvider.values.replicaCount"

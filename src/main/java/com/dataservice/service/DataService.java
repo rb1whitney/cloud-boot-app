@@ -4,6 +4,7 @@ import com.dataservice.domain.Data;
 import com.dataservice.dto.DataDTO;
 import com.dataservice.repository.DataRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.retry.annotation.Retryable;
@@ -22,7 +23,7 @@ public class DataService {
     }
 
     // Creates a data object and persist to database
-    @Retryable
+    @Retryable(retryFor = TransientDataAccessException.class)
     public DataDTO createData(DataDTO dataDTO) {
         Data data = convertToEntity(dataDTO);
         Data savedData = dataRepository.save(data);
@@ -30,25 +31,25 @@ public class DataService {
     }
 
     // Get matching data object that matches id and returns to user.
-    @Retryable
+    @Retryable(retryFor = TransientDataAccessException.class)
     public DataDTO getData(long id) {
         return dataRepository.findById(id).map(this::convertToDTO).orElse(null);
     }
 
     // Find and update data object
-    @Retryable
+    @Retryable(retryFor = TransientDataAccessException.class)
     public void updateData(DataDTO dataDTO) {
         dataRepository.save(convertToEntity(dataDTO));
     }
 
     //Find and delete data object
-    @Retryable
+    @Retryable(retryFor = TransientDataAccessException.class)
     public void deleteData(Long id) {
         dataRepository.deleteById(id);
     }
 
     // Get all data objects that match id and returns to user.
-    @Retryable
+    @Retryable(retryFor = TransientDataAccessException.class)
     public Page<DataDTO> getAllData(Integer page, Integer size) {
         return dataRepository.findAll(PageRequest.of(page, size)).map(this::convertToDTO);
     }

@@ -2,6 +2,11 @@ databaseChangeLog:
   - changeSet:
       id: 001-initial-schema
       author: rb1whitney
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: data
       changes:
         - createTable:
             tableName: data
@@ -24,6 +29,11 @@ databaseChangeLog:
   - changeSet:
       id: 002-id-sequence
       author: rb1whitney
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - sequenceExists:
+                sequenceName: data_seq
       dbms: h2,postgresql
       changes:
         - createSequence:
@@ -33,6 +43,11 @@ databaseChangeLog:
   - changeSet:
       id: 003-id-sequence-mysql
       author: rb1whitney
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: data_seq
       dbms: mysql
       changes:
         - createTable:

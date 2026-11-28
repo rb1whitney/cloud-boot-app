@@ -16,10 +16,8 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/manage/health", "/manage/info").permitAll() // Only allow baseline indicators
                 // Callers such as the edge gateway probe health without credentials; detail stays hidden
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                .requestMatchers("/manage/**").authenticated() // Require auth for sensitive actuators (env, beans, etc)
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/cloud-boot-app/swagger-ui/**", "/cloud-boot-app/v3/api-docs/**").permitAll()
                 .anyRequest().authenticated()
             )
