@@ -26,7 +26,7 @@ TRIVY     := $(call BIN_DISCOVERY,trivy)
 
 
 # Default target runs all linters including static security scans
-lint: debug-env lint-java lint-hcl lint-helm lint-opa lint-gator lint-docker lint-security
+lint: debug-env lint-crossplane lint-java lint-hcl lint-helm lint-opa lint-gator lint-docker lint-security
 
 
 .NOTPARALLEL:
@@ -133,3 +133,28 @@ verify-claims:
 	@echo "==> Checking CloudBootApp custom resource status..."
 	kubectl get cloudbootapp -o wide
 
+# Crossplane provider switch: make crossplane-apply PROVIDER=aws|gcp|local
+PROVIDERS := aws gcp local
+PROVIDER ?= local
+.PHONY: lint-crossplane check-provider crossplane-apply crossplane-delete
+
+# Every provider needs a composition and a claim that selects it
+lint-crossplane:
+	@echo "==> Checking Crossplane provider files..."
+	@for p in $(PROVIDERS); do \
+		grep -q "provider: $$p" crossplane/compositions/composition-$$p.yaml || { echo "composition-$$p.yaml: missing label provider: $$p"; exit 1; }; \
+		grep -q "provider: $$p" crossplane/claim-$$p.yaml || { echo "claim-$$p.yaml: does not select provider: $$p"; exit 1; }; \
+	done
+
+check-provider:
+	@echo " $(PROVIDERS) " | grep -q " $(PROVIDER) " || { echo "PROVIDER must be one of: $(PROVIDERS)"; exit 1; }
+
+crossplane-apply: check-provider
+	kubectl apply -f crossplane/apis/xcloudbootapps.yaml
+	kubectl wait --for=condition=Established xrd/xcloudbootapps.database.example.org --timeout=120s
+	kubectl apply -f crossplane/compositions/composition-$(PROVIDER).yaml
+	kubectl apply -f crossplane/claim-$(PROVIDER).yaml
+
+# Deleting a claim deletes the resources it created, including databases
+crossplane-delete: check-provider
+	kubectl delete -f crossplane/claim-$(PROVIDER).yaml

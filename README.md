@@ -71,6 +71,19 @@ This project uses **Crossplane Pipeline Mode** for high-precision resource orche
 - **Secret Sovereignty**: Automated propagation of RDS credentials to application namespaces.
 - **IRSA Identity**: Automated injection of IAM Role annotations for S3 access.
 
+### Switching Providers
+| Provider | Composition | Claim |
+| :--- | :--- | :--- |
+| `aws` | `crossplane/compositions/composition-aws.yaml` | `crossplane/claim-aws.yaml` |
+| `gcp` | `crossplane/compositions/composition-gcp.yaml` | `crossplane/claim-gcp.yaml` |
+| `local` (default) | `crossplane/compositions/composition-local.yaml` | `crossplane/claim-local.yaml` |
+
+```bash
+make crossplane-apply PROVIDER=gcp
+make crossplane-delete PROVIDER=gcp    # deletes the resources the claim created, including databases
+```
+A claim picks its composition with `compositionSelector.matchLabels.provider`. The claims have different names, so move providers by deleting one and applying another rather than editing a live claim.
+
 - **Terraform:** Located in `terraform/` for AWS deployment.
 - **Helm:** Located in `helm/cloud-boot-app` for Kubernetes deployments.
 - **Crossplane:** v2 Composite Resources for managed infrastructure.
