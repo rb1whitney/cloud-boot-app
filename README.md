@@ -52,6 +52,36 @@ graph TD
 | **Orchestration** | K8s, Helm & OPA Governance | `@specialist-k8s` |
 
 ## 3. Development Workflow
+### Build, test and run
+Needs Java 21 or newer and Maven.
+```bash
+mvn test                 # unit and integration tests (in-memory H2)
+make lint                # the checks CI runs
+mvn package -DskipTests
+SPRING_PROFILES_ACTIVE=h2 SPRING_SECURITY_USER_PASSWORD=<password> java -jar target/cloud-boot-app.war
+```
+```bash
+B=http://localhost:8090/cloud-boot-app
+curl $B/actuator/health/readiness
+curl -u user:<password> -H 'Content-Type: application/json' -d '{"name":"first","description":"example"}' $B/api/v1/data
+curl -u user:<password> "$B/api/v1/data?page=0&size=5"
+```
+For PostgreSQL or MySQL set `SPRING_PROFILES_ACTIVE=postgres` or `mysql`, plus `DATABASE_HOST`, `DATABASE_NAME` (default `cloud_boot_db`), `DATABASE_USERNAME` and `DATABASE_PASSWORD`.
+
+### Container and Helm
+```bash
+podman build -t <registry>/cloud-boot-app:<tag> . && podman push <registry>/cloud-boot-app:<tag>
+kubectl create namespace cloud-boot-app
+kubectl -n cloud-boot-app create secret generic app-db --from-literal=username=<user> --from-literal=password=<password>
+kubectl -n cloud-boot-app create secret generic app-login --from-literal=username=<user> --from-literal=password=<password>
+helm upgrade --install cloud-boot-app helm/cloud-boot-app -n cloud-boot-app \
+  --set image.repository=<registry>/cloud-boot-app --set image.tag=<tag> \
+  --set env.spring_profiles_active=postgres --set database.host=<db-host> \
+  --set database.credentialsSecret.name=app-db --set auth.existingSecret=app-login
+helm test cloud-boot-app -n cloud-boot-app
+```
+> The chart has been linted and rendered, and the image run locally with the pod's restrictions. It has not yet been installed on a cluster.
+
 ### On-Demand Kubernetes Development (Skaffold)
 ```bash
 # Local development with Postgres Operator
@@ -66,10 +96,10 @@ skaffold dev -n my-dev-namespace
 
 ## 4. Infrastructure & CI/CD
 ### Crossplane Composition Functions (v2)
-This project uses **Crossplane Pipeline Mode** for high-precision resource orchestration. Compositions are located in `crossplane/compositions/` and support dynamic patching of:
-- **Vertical Pod Scaling**: Automatic CPU/Memory limit adjustment via `dbSize`.
-- **Secret Sovereignty**: Automated propagation of RDS credentials to application namespaces.
-- **IRSA Identity**: Automated injection of IAM Role annotations for S3 access.
+This project uses **Crossplane Pipeline Mode**. Compositions are in `crossplane/compositions/` and map claim parameters:
+- `dbSize`: database instance class or tier, and the application's memory request and limit (not CPU).
+- `dbEngine`, `dbVersion` (AWS): engine, JDBC URL and Spring profile. Set `dbVersion` for postgres; the default `8.0` is a MySQL version.
+- Database credentials reach the application through a Secret.
 
 ### Switching Providers
 | Provider | Composition | Claim |
@@ -83,6 +113,17 @@ make crossplane-apply PROVIDER=gcp
 make crossplane-delete PROVIDER=gcp    # deletes the resources the claim created, including databases
 ```
 A claim picks its composition with `compositionSelector.matchLabels.provider`. The claims have different names, so move providers by deleting one and applying another rather than editing a live claim.
+
+#### Prerequisites per provider
+`make crossplane-apply` does not install these. Crossplane, `function-patch-and-transform` and the Helm provider are needed everywhere, and chart `0.2.0` must be published to the registry named in the compositions.
+
+| Provider | Also needs | Secret to create first |
+| :--- | :--- | :--- |
+| `aws` | AWS S3 and RDS providers | `rds-master-password` (key `password`) in `crossplane-system` |
+| `gcp` | GCP Storage and SQL providers; network access from the cluster to Cloud SQL (not set up here). PostgreSQL 15 only | `cloudsql-app-credentials` (`username` = `cloudbootapp`, `password`) in `cloud-boot-app` |
+| `local` | Kubernetes provider, Zalando Postgres Operator | none: the operator creates it |
+
+> The compositions have not yet been run against a live Crossplane installation.
 
 - **Terraform:** Located in `terraform/` for AWS deployment.
 - **Helm:** Located in `helm/cloud-boot-app` for Kubernetes deployments.
