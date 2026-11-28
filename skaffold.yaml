@@ -14,24 +14,46 @@ deploy:
         chartPath: helm/cloud-boot-app
         valuesFiles:
           - helm/cloud-boot-app/values.yaml
-        namespace: {{.NAMESPACE}} # Skaffold injects this via -n flag
+        # the namespace comes from "skaffold -n"
         setValueTemplates:
-          image.tag: "{{.DIGEST_ALGO}}:{{.DIGEST_HEX}}"
+          image.repository: "{{.IMAGE_REPO_cloud_boot_app}}"
+          image.tag: "{{.IMAGE_TAG_cloud_boot_app}}@{{.IMAGE_DIGEST_cloud_boot_app}}"
         wait: true
 portForward:
   - resourceType: service
     resourceName: cloud-boot-app
     port: 8090
     localPort: 8090
-  - resourceType: service
-    resourceName: cloud-boot-app
-    port: 8091
-    localPort: 8091
+# a profile replaces the release list, so each repeats the chart and image settings
 profiles:
   - name: mysql
     deploy:
       helm:
         releases:
           - name: cloud-boot-app
+            chartPath: helm/cloud-boot-app
+            setValueTemplates:
+              image.repository: "{{.IMAGE_REPO_cloud_boot_app}}"
+              image.tag: "{{.IMAGE_TAG_cloud_boot_app}}@{{.IMAGE_DIGEST_cloud_boot_app}}"
+            wait: true
+            valuesFiles:
+              - helm/cloud-boot-app/values.yaml
             setValues:
               env.spring_profiles_active: "mysql,prod"
+  - name: local
+    activation:
+      - command: dev
+    deploy:
+      helm:
+        releases:
+          - name: cloud-boot-app
+            chartPath: helm/cloud-boot-app
+            setValueTemplates:
+              image.repository: "{{.IMAGE_REPO_cloud_boot_app}}"
+              image.tag: "{{.IMAGE_TAG_cloud_boot_app}}@{{.IMAGE_DIGEST_cloud_boot_app}}"
+            wait: true
+            valuesFiles:
+              - helm/cloud-boot-app/values.yaml
+              - helm/cloud-boot-app/values-local.yaml
+            setValues:
+              env.spring_profiles_active: "postgres,dev"

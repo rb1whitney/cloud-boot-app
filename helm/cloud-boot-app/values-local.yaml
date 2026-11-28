@@ -1,0 +1,19 @@
+# Local K3s overrides (Zalando Postgres Operator, Traefik)
+replicaCount: 1
+service:
+  type: ClusterIP
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: cloud-boot.homelab.internal
+      paths:
+        - path: /
+          pathType: Prefix
+database:
+  host: postgres-cluster
+  name: cloud_boot_db
+  credentialsSecret:
+    name: postgres.postgres-cluster.credentials.postgresql.acid.zalan.do
+networkPolicy:
+  allowedNamespaces: ["kube-system"]

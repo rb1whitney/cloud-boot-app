@@ -21,7 +21,7 @@ FROM gcr.io/distroless/java21-debian12:nonroot
 
 # Override to specify environment name
 ENV CBA_ENVIRONMENT local
-EXPOSE 8090 8091
+EXPOSE 8090
 
 # Set the working directory
 WORKDIR /app

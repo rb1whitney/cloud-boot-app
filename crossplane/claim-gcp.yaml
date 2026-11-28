@@ -1,0 +1,18 @@
+apiVersion: database.example.org/v1alpha1
+kind: CloudBootApp
+metadata:
+  name: my-cloud-boot-app-gcp
+  namespace: default
+spec:
+  parameters:
+    bucketName: "rb1-my-app-gcp-bucket-2026"
+    dbEngine: "postgres"
+    dbVersion: "15"
+    dbSize: "small"
+    storageGB: 20
+    replicaCount: 2
+    imageTag: "modernized"
+    springProfiles: "postgres,gcp"
+  compositionSelector:
+    matchLabels:
+      provider: gcp

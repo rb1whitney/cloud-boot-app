@@ -18,5 +18,12 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.service.port }}
+    {{- range .Values.networkPolicy.allowedNamespaces }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . }}
+      ports:
         - protocol: TCP
-          port: 8091 # Actuator port
+          port: {{ $.Values.service.port }}
+    {{- end }}

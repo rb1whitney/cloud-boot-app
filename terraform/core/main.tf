@@ -27,6 +27,20 @@ resource "aws_s3_bucket" "app_assets" {
   }
 }
 
+resource "aws_s3_bucket_lifecycle_configuration" "app_assets_lifecycle" {
+  bucket = aws_s3_bucket.app_assets.id
+
+  rule {
+    id     = "intelligent-tiering"
+    status = "Enabled"
+
+    transition {
+      days          = 0
+      storage_class = "INTELLIGENT_TIERING"
+    }
+  }
+}
+
 resource "aws_s3_bucket_public_access_block" "app_assets_block" {
   bucket = aws_s3_bucket.app_assets.id
 
@@ -42,7 +56,7 @@ resource "aws_db_instance" "mysql" {
   storage_type                        = "gp2"
   engine                              = "mysql"
   engine_version                      = "8.0"
-  instance_class                      = "db.t3.micro"
+  instance_class                      = "db.t4g.micro"
   db_name                             = "cloudbootapp"
   username                            = var.db_username
   password                            = var.db_password

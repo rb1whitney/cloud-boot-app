@@ -1,0 +1,64 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-initial-schema
+      author: rb1whitney
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: data
+      changes:
+        - createTable:
+            tableName: data
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(255)
+  # Hibernate generates ids from data_seq: a real sequence where supported, a table on MySQL
+  - changeSet:
+      id: 002-id-sequence
+      author: rb1whitney
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - sequenceExists:
+                sequenceName: data_seq
+      dbms: h2,postgresql
+      changes:
+        - createSequence:
+            sequenceName: data_seq
+            startValue: 1
+            incrementBy: 50
+  - changeSet:
+      id: 003-id-sequence-mysql
+      author: rb1whitney
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: data_seq
+      dbms: mysql
+      changes:
+        - createTable:
+            tableName: data_seq
+            columns:
+              - column:
+                  name: next_val
+                  type: bigint
+        - insert:
+            tableName: data_seq
+            columns:
+              - column:
+                  name: next_val
+                  valueNumeric: 1

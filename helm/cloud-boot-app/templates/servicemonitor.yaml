@@ -1,0 +1,25 @@
+{{- if .Values.serviceMonitor.enabled }}
+# Needs the Prometheus Operator CRDs, and auth.existingSecret because metrics require credentials
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "cloud-boot-app.fullname" . }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "cloud-boot-app.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "cloud-boot-app.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: http
+      interval: 30s
+      path: /cloud-boot-app/actuator/prometheus
+      basicAuth:
+        username:
+          name: {{ required "serviceMonitor needs auth.existingSecret" .Values.auth.existingSecret }}
+          key: username
+        password:
+          name: {{ .Values.auth.existingSecret }}
+          key: password
+{{- end }}

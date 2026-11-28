@@ -1,11 +1,13 @@
 apiVersion: database.example.org/v1alpha1
 kind: CloudBootApp
 metadata:
-  name: my-cloud-boot-app
+  name: my-cloud-boot-app-aws
   namespace: default
 spec:
   parameters:
     bucketName: "rb1-my-app-unique-bucket-2026"
+    dbEngine: "mysql"
+    dbVersion: "8.0"
     dbSize: "small"
     storageGB: 30
     replicaCount: 3

@@ -1,15 +1,29 @@
 spring:
-  profiles.active: h2,dev
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:h2}
 spring.jmx:
    enabled: false
+# Jackson 3 rejects a missing primitive by default, which made "id" mandatory on create
+spring.jackson.deserialization.fail-on-null-for-primitives: false
 server:
   port: 8090
+  shutdown: graceful
   servlet:
     context-path: /${project.name}/
   environment_name: ${cba_environment:dev}
+# Actuator shares port 8090. Health is open for probes; every other endpoint needs credentials.
 management:
-  port: 8091
-  context-path: /manage
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
 project:
   name: cloud-boot-app
   artifactId: @project.artifactId@
@@ -29,24 +43,42 @@ spring:
   config:
     activate:
       on-profile: h2
-
 spring.datasource:
     driverClassName: org.h2.Driver
     url: jdbc:h2:mem:bootexample;MODE=MySQL
 spring.jpa:
-    hibernate.ddl-auto: update
-
+    hibernate.ddl-auto: validate
 ---
 spring:
   config:
     activate:
       on-profile: mysql
-
 spring.datasource:
-  jndi-name: java:comp/env/jdbc/mySqlDataSource
-  driverClassName: com.mysql.jdbc.Driver
-
+  url: jdbc:mysql://${DATABASE_HOST:localhost}:3306/${DATABASE_NAME:cloud_boot_db}
+  hikari:
+    connection-timeout: 3000
+    validation-timeout: 2000
+  username: ${DATABASE_USERNAME:root}
+  password: ${DATABASE_PASSWORD:password}
+  driverClassName: com.mysql.cj.jdbc.Driver
+# Hibernate picks the MySQL dialect from the connection
 spring.jpa:
   hibernate:
-    dialect: org.hibernate.dialect.MySQLInnoDBDialect
-    ddl-auto: update
+    ddl-auto: validate
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+spring.datasource:
+  url: jdbc:postgresql://${DATABASE_HOST:postgres-cluster}:5432/${DATABASE_NAME:cloud_boot_db}
+  hikari:
+    connection-timeout: 3000
+    validation-timeout: 2000
+  username: ${DATABASE_USERNAME:postgres}
+  password: ${DATABASE_PASSWORD:password}
+  driverClassName: org.postgresql.Driver
+spring.jpa:
+  database-platform: org.hibernate.dialect.PostgreSQLDialect
+  hibernate:
+    ddl-auto: validate

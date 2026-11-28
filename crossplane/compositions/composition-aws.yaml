@@ -1,0 +1,137 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: cloud-boot-app-aws
+  labels:
+    provider: aws
+    cluster: production
+spec:
+  compositeDeletePolicy: Background
+  compositeTypeRef:
+    apiVersion: database.example.org/v1alpha1
+    kind: XCloudBootApp
+  mode: Pipeline
+  pipeline:
+  - step: patch-and-transform
+    functionRef:
+      name: function-patch-and-transform
+    input:
+      apiVersion: pt.fn.crossplane.io/v1beta1
+      kind: Resources
+      resources:
+      - name: s3-bucket
+        base:
+          apiVersion: s3.aws.upbound.io/v1beta1
+          kind: Bucket
+          spec:
+            forProvider:
+              region: us-east-1
+        patches:
+        - fromFieldPath: "spec.parameters.bucketName"
+          toFieldPath: "metadata.annotations['crossplane.io/external-name']"
+        - type: ToCompositeFieldPath
+          fromFieldPath: "metadata.annotations['crossplane.io/external-name']"
+          toFieldPath: "status.s3BucketName"
+      - name: rds-instance
+        base:
+          apiVersion: database.aws.upbound.io/v1beta1
+          kind: Instance
+          spec:
+            forProvider:
+              region: us-east-1
+              dbName: cloudbootapp
+              username: cbadmin
+              autoGeneratePassword: true
+              passwordSecretRef:
+                namespace: crossplane-system
+                name: rds-master-password
+                key: password
+              skipFinalSnapshot: false
+            writeConnectionSecretToRef:
+              namespace: cloud-boot-app
+              name: rds-conn
+        patches:
+        - fromFieldPath: "spec.parameters.dbEngine"
+          toFieldPath: "spec.forProvider.engine"
+        - fromFieldPath: "spec.parameters.dbVersion"
+          toFieldPath: "spec.forProvider.engineVersion"
+        - fromFieldPath: "spec.parameters.dbSize"
+          toFieldPath: "spec.forProvider.instanceClass"
+          transforms:
+          - type: map
+            map:
+              small: "db.t4g.micro"
+              medium: "db.t4g.medium"
+              large: "db.t4g.large"
+        - fromFieldPath: "spec.parameters.storageGB"
+          toFieldPath: "spec.forProvider.allocatedStorage"
+        - type: ToCompositeFieldPath
+          fromFieldPath: "status.atProvider.endpoint"
+          toFieldPath: "status.dbEndpoint"
+        # JDBC names the postgres engine "postgresql"
+        - type: ToCompositeFieldPath
+          fromFieldPath: "spec.forProvider.engine"
+          toFieldPath: "status.jdbcScheme"
+          transforms:
+          - type: map
+            map:
+              mysql: mysql
+              postgres: postgresql
+      - name: helm-release
+        base:
+          apiVersion: helm.crossplane.io/v1beta1
+          kind: Release
+          spec:
+            forProvider:
+              chart:
+                name: cloud-boot-app
+                repository: oci://registry-1.docker.io/rb1whitney
+                version: "0.2.0"
+              namespace: cloud-boot-app
+              values:
+                database:
+                  credentialsSecret:
+                    name: rds-conn
+        patches:
+        - fromFieldPath: "spec.parameters.replicaCount"
+          toFieldPath: "spec.forProvider.values.replicaCount"
+        - fromFieldPath: "spec.parameters.imageTag"
+          toFieldPath: "spec.forProvider.values.image.tag"
+        # profile follows the engine unless the claim names one
+        - fromFieldPath: "spec.parameters.dbEngine"
+          toFieldPath: "spec.forProvider.values.env.spring_profiles_active"
+          transforms:
+          - type: map
+            map:
+              mysql: mysql
+              postgres: postgres
+        - fromFieldPath: "spec.parameters.springProfiles"
+          toFieldPath: "spec.forProvider.values.env.spring_profiles_active"
+        - type: FromCompositeFieldPath
+          fromFieldPath: "status.s3BucketName"
+          toFieldPath: "spec.forProvider.values.env.s3_bucket_name"
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: "status.jdbcScheme"
+            - fromFieldPath: "status.dbEndpoint"
+            strategy: string
+            string:
+              fmt: "jdbc:%s://%s/cloudbootapp"
+          toFieldPath: "spec.forProvider.values.env.spring_datasource_url"
+        - fromFieldPath: "spec.parameters.dbSize"
+          toFieldPath: "spec.forProvider.values.resources.limits.memory"
+          transforms:
+          - type: map
+            map:
+              small: "512Mi"
+              medium: "1Gi"
+              large: "2Gi"
+        - fromFieldPath: "spec.parameters.dbSize"
+          toFieldPath: "spec.forProvider.values.resources.requests.memory"
+          transforms:
+          - type: map
+            map:
+              small: "512Mi"
+              medium: "1Gi"
+              large: "2Gi"

@@ -1,37 +1,32 @@
 # Cloud Boot Application
 [![Status](https://travis-ci.org/rb1whitney/cloud-boot-app.svg?branch=master)](https://travis-ci.org/rb1whitney/cloud-boot-app)
 
-This is a modernized Java Maven Spring Boot 4.0 application designed for cloud-native deployment. It utilizes Java 21 and features a containerized architecture using Google Distroless for enhanced security and minimal image size.
+## 0. Unified Agentic Standard (UAS)
+This project follows the **Unified Agentic Standard**. All cognitive logic, orchestration rules, and specialist instructions are resident in the `.agent/` hub.
 
 ## 1. Strategic Architecture Overview
-
 The **Cloud-Boot-App** is a high-performance, reference-grade Java backend engineered for secure, scalable orchestration within an AWS-managed Kubernetes ecosystem.
 
 ```mermaid
 graph TD
     USER["End User"] --> WAF["AWS WAF / CloudFront"]
     WAF --> ALB["AWS Application Load Balancer"]
-    
     subgraph "Kubernetes (EKS)"
         ING["Nginx Ingress Controller"]
         ALB --> ING
-        
         subgraph "Pod Boundary (Distroless)"
             APP["Spring Boot 4.0 Service"]
             ACT["Spring Actuator (Metrics)"]
             APP --- ACT
         end
-        
         ING --> APP
     end
-
     subgraph "Data & Persistence"
         RDS["AWS RDS (Aurora)"]
         S3["AWS S3 (Encrypted)"]
         APP --> RDS
         APP --> S3
     end
-
     subgraph "Control Plane (GitOps)"
         ARGO["ArgoCD"]
         XP["Crossplane v2"]
@@ -40,7 +35,6 @@ graph TD
         XP -->|Manage| RDS
         XP -->|Manage| S3
     end
-
     subgraph "Observability (SRE)"
         PROM["Prometheus"]
         GRAF["Grafana"]
@@ -49,111 +43,107 @@ graph TD
     end
 ```
 
-### Modernization Highlights
-- **Framework:** Spring Boot 4.0.6
-- **Runtime:** Java 21 (Eclipse Temurin)
-- **Container:** Google Distroless Java 21 (Debian 12)
-- **Architecture:** Clean N-Tier (Controller -> Service -> Repository)
-- **Security:** OPA Gatekeeper policies for cluster-level enforcement.
-- **Infrastructure:** Multi-layered approach using Terraform and Crossplane v2.
-- **Agentic Hub:** Standardized ACS 2026 architecture for cross-IDE compatibility.
+## 2. Capability Map
+| Domain | Responsibility | Local Specialist |
+| :--- | :--- | :--- |
+| **Logic** | Spring Boot / Java 21 Specialist | `@specialist-java` |
+| **Infra** | Terraform & HCL Modernization | `@specialist-terraform` |
+| **Cloud** | AWS Foundation & IAM Sovereignty | `@specialist-aws` |
+| **Orchestration** | K8s, Helm & OPA Governance | `@specialist-k8s` |
 
-## 2. Operational Context & Systemic Constraints
-
-- **Security Posture**: 100% **Distroless** container strategy. Zero shell access, 90% reduction in attack surface.
-- **Latency Target**: p99 response time <150ms for authenticated CRUD operations.
-- **Data Sovereignty**: Mandatory 100% encryption at rest for all persistence layers (RDS, S3).
-- **Policy Compliance**: Zero violations of **OPA Gatekeeper** cluster constraints.
-
-## 3. Playing with the REST Service
-
-### System Endpoints:
+## 3. Development Workflow
+### Build, test and run
+Needs Java 21 or newer and Maven.
 ```bash
-# Hello World
-curl http://localhost:8090/cloud-boot-app/
-
-# Version Info
-curl http://localhost:8090/cloud-boot-app/version
-
-# Swagger UI
-http://localhost:8090/cloud-boot-app/swagger-ui/index.html
+mvn test                 # unit and integration tests (in-memory H2)
+make lint                # the checks CI runs
+mvn package -DskipTests
+SPRING_PROFILES_ACTIVE=h2 SPRING_SECURITY_USER_PASSWORD=<password> java -jar target/cloud-boot-app.war
 ```
-
-### CRUD Operations:
 ```bash
-# Create data object
-curl -H "Content-Type: application/json" -X POST -d '{ "name" : "Test Data", "description" : "This is a sample description" }' http://localhost:8090/cloud-boot-app/api/v1/data
-
-# Read all data objects
-curl -H "Content-Type: application/json" -X GET http://localhost:8090/cloud-boot-app/api/v1/data
+B=http://localhost:8090/cloud-boot-app
+curl $B/actuator/health/readiness
+curl -u user:<password> -H 'Content-Type: application/json' -d '{"name":"first","description":"example"}' $B/api/v1/data
+curl -u user:<password> "$B/api/v1/data?page=0&size=5"
 ```
+For PostgreSQL or MySQL set `SPRING_PROFILES_ACTIVE=postgres` or `mysql`, plus `DATABASE_HOST`, `DATABASE_NAME` (default `cloud_boot_db`), `DATABASE_USERNAME` and `DATABASE_PASSWORD`.
 
-## 4. Local Quality Checks & Development
-
-Run the following commands before committing to ensure code quality and security:
-
+### Container and Helm
 ```bash
-# Run all linters AND logic tests (Java, HCL, Helm, Rego Unit Tests)
-make lint
-
-# Run infrastructure logic tests & security scans (Checkov)
-make test-iac
-
-# Run Java unit tests with coverage
-make test-java
+podman build -t <registry>/cloud-boot-app:<tag> . && podman push <registry>/cloud-boot-app:<tag>
+kubectl create namespace cloud-boot-app
+kubectl -n cloud-boot-app create secret generic app-db --from-literal=username=<user> --from-literal=password=<password>
+kubectl -n cloud-boot-app create secret generic app-login --from-literal=username=<user> --from-literal=password=<password>
+helm upgrade --install cloud-boot-app helm/cloud-boot-app -n cloud-boot-app \
+  --set image.repository=<registry>/cloud-boot-app --set image.tag=<tag> \
+  --set env.spring_profiles_active=postgres --set database.host=<db-host> \
+  --set database.credentialsSecret.name=app-db --set auth.existingSecret=app-login
+helm test cloud-boot-app -n cloud-boot-app
 ```
-
-### Local Development (Devbox & Nix)
-```bash
-# Enter the dev environment (installs Java, Maven, Terraform, Helm, etc.)
-devbox shell
-
-# Run local build
-mvn clean package
-```
+> The chart has been linted and rendered, and the image run locally with the pod's restrictions. It has not yet been installed on a cluster.
 
 ### On-Demand Kubernetes Development (Skaffold)
 ```bash
+# Local development with Postgres Operator
+skaffold run -p local
+
+# Cloud-parity development with MySQL
+skaffold run -p mysql
+
 # Start dev loop in an on-demand namespace
 skaffold dev -n my-dev-namespace
 ```
 
-## 5. Global CLI Installation
-To ensure all project experts can audit the environment, install the following core tools:
+## 4. Infrastructure & CI/CD
+### Crossplane Composition Functions (v2)
+This project uses **Crossplane Pipeline Mode**. Compositions are in `crossplane/compositions/` and map claim parameters:
+- `dbSize`: database instance class or tier, and the application's memory request and limit (not CPU).
+- `dbEngine`, `dbVersion` (AWS): engine, JDBC URL and Spring profile. Set `dbVersion` for postgres; the default `8.0` is a MySQL version.
+- Database credentials reach the application through a Secret.
 
-| Category | Tool | Installation Command (Linux/macOS) |
+### Switching Providers
+| Provider | Composition | Claim |
 | :--- | :--- | :--- |
-| **Cloud Core** | AWS CLI | `curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip" && unzip awscliv2.zip && sudo ./aws/install` |
-| **K8s Core** | Kubectl | `curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" && chmod +x kubectl && sudo mv kubectl /usr/local/bin/` |
-| **GitOps** | ArgoCD | `brew install argocd` |
-| **Control Plane** | Crossplane | `brew install crossplane` |
-| **Policy Logic** | Gator | `curl -L -o gator https://github.com/open-policy-agent/gatekeeper/releases/download/v3.13.0/gator-v3.13.0-linux-amd64 && chmod +x gator && sudo mv gator /usr/local/bin/` |
+| `aws` | `crossplane/compositions/composition-aws.yaml` | `crossplane/claim-aws.yaml` |
+| `gcp` | `crossplane/compositions/composition-gcp.yaml` | `crossplane/claim-gcp.yaml` |
+| `local` (default) | `crossplane/compositions/composition-local.yaml` | `crossplane/claim-local.yaml` |
 
-## 6. Infrastructure & CI/CD
+```bash
+make crossplane-apply PROVIDER=gcp
+make crossplane-delete PROVIDER=gcp    # deletes the resources the claim created, including databases
+```
+A claim picks its composition with `compositionSelector.matchLabels.provider`. The claims have different names, so move providers by deleting one and applying another rather than editing a live claim.
+
+#### Prerequisites per provider
+`make crossplane-apply` does not install these. Crossplane, `function-patch-and-transform` and the Helm provider are needed everywhere, and chart `0.2.0` must be published to the registry named in the compositions.
+
+| Provider | Also needs | Secret to create first |
+| :--- | :--- | :--- |
+| `aws` | AWS S3 and RDS providers | `rds-master-password` (key `password`) in `crossplane-system` |
+| `gcp` | GCP Storage and SQL providers; network access from the cluster to Cloud SQL (not set up here). PostgreSQL 15 only | `cloudsql-app-credentials` (`username` = `cloudbootapp`, `password`) in `cloud-boot-app` |
+| `local` | Kubernetes provider, Zalando Postgres Operator | none: the operator creates it |
+
+> The compositions have not yet been run against a live Crossplane installation.
+
 - **Terraform:** Located in `terraform/` for AWS deployment.
 - **Helm:** Located in `helm/cloud-boot-app` for Kubernetes deployments.
 - **Crossplane:** v2 Composite Resources for managed infrastructure.
 - **Argo CD:** GitOps manifests for automated syncing.
-- **Skaffold:** For local Kubernetes development workflow.
-- **Devbox:** Nix-powered reproducible dev environment.
 - **Gatekeeper:** OPA policies for cluster security.
 
-### GitOps Deployment (Argo CD)
-Apply the Argo CD application to sync the entire project via GitOps:
-
-```bash
-# Apply the Argo CD Apps
-kubectl apply -f argocd/application.yaml
-```
-
-### Applying Security Policies (Gatekeeper)
-```bash
-# Apply Constraint Templates
-kubectl apply -f gatekeeper/templates/
-
-# Apply Constraints
-kubectl apply -f gatekeeper/constraints/
-```
-
-## 7. SRE & Operations
+## 5. SRE & Operations
 This project adheres to the Agentic SRE Protocol. See `runbooks/` for incident response guides and `terraform/core/sre-monitoring.tf` for the defined Golden Signals.
+
+### 5.1 Running It
+| Endpoint (port 8090, context `/cloud-boot-app`) | Access |
+| :--- | :--- |
+| `/actuator/health/liveness`, `/actuator/health/readiness` | Open; readiness includes the database |
+| `/actuator/prometheus` | Login required |
+| `/api/v1/data` | Login required |
+
+- **Database:** `mysql` and `postgres` profiles read `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`. In Helm set `database.host` and `database.credentialsSecret.name`. Liquibase creates and upgrades the schema.
+- **Login:** set `auth.existingSecret` to a Secret with keys `username` and `password`. Without it a random password is logged at start.
+- **Network:** the chart's NetworkPolicy admits only the app's own pods; list ingress or monitoring namespaces in `networkPolicy.allowedNamespaces`.
+
+### 5.2 Observability Prerequisites
+- Set `serviceMonitor.enabled=true` only where the Prometheus Operator is installed (`monitoring.coreos.com/v1`). It needs `auth.existingSecret` to scrape.

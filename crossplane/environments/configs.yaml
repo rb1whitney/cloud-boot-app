@@ -6,7 +6,7 @@ metadata:
     environment: dev
 data:
   db:
-    instanceClass: "db.t3.micro"
+    instanceClass: "db.t4g.micro"
     allocatedStorage: 20
   app:
     replicaCount: 1
@@ -21,7 +21,7 @@ metadata:
     environment: prod
 data:
   db:
-    instanceClass: "db.m5.large"
+    instanceClass: "db.t4g.large"
     allocatedStorage: 100
   app:
     replicaCount: 5
