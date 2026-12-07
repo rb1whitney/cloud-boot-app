@@ -12,7 +12,6 @@ permissions:
 
 env:
   TRIVY_VERSION: "0.76.2"
-  TRIVY_CACHE_DIR: "${{ runner.temp }}/trivy-cache"
 
 jobs:
   trivy-fs-and-config:
@@ -22,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/cache@v4
         with:
-          path: ${{ env.TRIVY_CACHE_DIR }}
+          path: ${{ runner.temp }}/trivy-cache
           key: trivy-db-${{ env.TRIVY_VERSION }}-${{ hashFiles('.trivyignore.yaml') }}
           restore-keys: trivy-db-${{ env.TRIVY_VERSION }}-
       - name: Install Trivy ${{ env.TRIVY_VERSION }}
@@ -32,7 +31,7 @@ jobs:
       - name: Scan Maven dependencies & repo secrets (SARIF + gate)
         run: |
           trivy fs \
-            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --cache-dir "${RUNNER_TEMP}/trivy-cache" \
             --ignorefile .trivyignore.yaml \
             --ignore-unfixed \
             --severity HIGH,CRITICAL \
@@ -41,7 +40,7 @@ jobs:
             --exit-code 0 \
             .
           trivy fs \
-            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --cache-dir "${RUNNER_TEMP}/trivy-cache" \
             --ignorefile .trivyignore.yaml \
             --ignore-unfixed \
             --severity HIGH,CRITICAL \
@@ -50,7 +49,7 @@ jobs:
       - name: Scan Dockerfile, Helm, Terraform & Crossplane configs (SARIF)
         run: |
           trivy config \
-            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --cache-dir "${RUNNER_TEMP}/trivy-cache" \
             --ignorefile .trivyignore.yaml \
             --severity HIGH,CRITICAL \
             --format sarif \
@@ -77,7 +76,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/cache@v4
         with:
-          path: ${{ env.TRIVY_CACHE_DIR }}
+          path: ${{ runner.temp }}/trivy-cache
           key: trivy-db-${{ env.TRIVY_VERSION }}-image
           restore-keys: trivy-db-${{ env.TRIVY_VERSION }}-
       - name: Install Trivy ${{ env.TRIVY_VERSION }}
@@ -89,7 +88,7 @@ jobs:
       - name: Scan image (SARIF + CycloneDX SBOM + gate)
         run: |
           trivy image \
-            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --cache-dir "${RUNNER_TEMP}/trivy-cache" \
             --ignorefile .trivyignore.yaml \
             --ignore-unfixed \
             --severity HIGH,CRITICAL \
@@ -98,12 +97,12 @@ jobs:
             --exit-code 0 \
             cloud-boot-app:ci
           trivy image \
-            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --cache-dir "${RUNNER_TEMP}/trivy-cache" \
             --format cyclonedx \
             --output sbom-cloud-boot-app.cdx.json \
             cloud-boot-app:ci
           trivy image \
-            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --cache-dir "${RUNNER_TEMP}/trivy-cache" \
             --ignorefile .trivyignore.yaml \
             --ignore-unfixed \
             --severity HIGH,CRITICAL \
