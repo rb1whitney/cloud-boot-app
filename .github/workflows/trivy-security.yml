@@ -1,0 +1,123 @@
+name: Trivy Security Gates
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+  security-events: write
+
+env:
+  TRIVY_VERSION: "0.76.2"
+  TRIVY_CACHE_DIR: "${{ runner.temp }}/trivy-cache"
+
+jobs:
+  trivy-fs-and-config:
+    name: Trivy FS & IaC/K8s Config Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.TRIVY_CACHE_DIR }}
+          key: trivy-db-${{ env.TRIVY_VERSION }}-${{ hashFiles('.trivyignore.yaml') }}
+          restore-keys: trivy-db-${{ env.TRIVY_VERSION }}-
+      - name: Install Trivy ${{ env.TRIVY_VERSION }}
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+            | sh -s -- -b /usr/local/bin "v${TRIVY_VERSION}"
+      - name: Scan Maven dependencies & repo secrets (SARIF + gate)
+        run: |
+          trivy fs \
+            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --ignorefile .trivyignore.yaml \
+            --ignore-unfixed \
+            --severity HIGH,CRITICAL \
+            --format sarif \
+            --output trivy-fs.sarif \
+            --exit-code 0 \
+            .
+          trivy fs \
+            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --ignorefile .trivyignore.yaml \
+            --ignore-unfixed \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            .
+      - name: Scan Dockerfile, Helm, Terraform & Crossplane configs (SARIF)
+        run: |
+          trivy config \
+            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --ignorefile .trivyignore.yaml \
+            --severity HIGH,CRITICAL \
+            --format sarif \
+            --output trivy-config.sarif \
+            --exit-code 0 \
+            Dockerfile helm/ terraform/ crossplane/
+      - name: Upload FS SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs
+      - name: Upload Config SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-config.sarif
+          category: trivy-config
+
+  trivy-image-and-sbom:
+    name: Trivy Container Image & CycloneDX SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.TRIVY_CACHE_DIR }}
+          key: trivy-db-${{ env.TRIVY_VERSION }}-image
+          restore-keys: trivy-db-${{ env.TRIVY_VERSION }}-
+      - name: Install Trivy ${{ env.TRIVY_VERSION }}
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+            | sh -s -- -b /usr/local/bin "v${TRIVY_VERSION}"
+      - name: Build container image
+        run: docker build -t cloud-boot-app:ci .
+      - name: Scan image (SARIF + CycloneDX SBOM + gate)
+        run: |
+          trivy image \
+            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --ignorefile .trivyignore.yaml \
+            --ignore-unfixed \
+            --severity HIGH,CRITICAL \
+            --format sarif \
+            --output trivy-image.sarif \
+            --exit-code 0 \
+            cloud-boot-app:ci
+          trivy image \
+            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --format cyclonedx \
+            --output sbom-cloud-boot-app.cdx.json \
+            cloud-boot-app:ci
+          trivy image \
+            --cache-dir "${TRIVY_CACHE_DIR}" \
+            --ignorefile .trivyignore.yaml \
+            --ignore-unfixed \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            cloud-boot-app:ci
+      - name: Upload Image SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+      - name: Upload CycloneDX SBOM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cloud-boot-app
+          path: sbom-cloud-boot-app.cdx.json
