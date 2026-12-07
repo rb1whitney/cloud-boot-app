@@ -158,3 +158,18 @@ crossplane-apply: check-provider
 # Deleting a claim deletes the resources it created, including databases
 crossplane-delete: check-provider
 	kubectl delete -f crossplane/claim-$(PROVIDER).yaml
+
+# Zero-cost shift-left Trivy security gates (CLI parity with CI)
+TRIVY_IMAGE ?= cloud-boot-app:local
+.PHONY: trivy-config trivy-fs trivy-image trivy-scan
+trivy-config:
+	@echo "==> Running Trivy IaC/K8s/Dockerfile config audit..."
+	trivy config --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL Dockerfile helm/ terraform/ crossplane/
+trivy-fs:
+	@echo "==> Running Trivy filesystem & dependency vulnerability scan..."
+	trivy fs --ignorefile .trivyignore.yaml --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 .
+trivy-image:
+	@echo "==> Running Trivy container image scan & CycloneDX SBOM generation..."
+	trivy image --ignorefile .trivyignore.yaml --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 $(TRIVY_IMAGE)
+	trivy image --format cyclonedx --output target/sbom-cloud-boot-app.cdx.json $(TRIVY_IMAGE)
+trivy-scan: trivy-config trivy-fs

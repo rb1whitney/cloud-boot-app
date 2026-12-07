@@ -1,0 +1,5 @@
+# Declarative Trivy exceptions (must include expired_at and statement justification).
+# Prefer VEX (--vex) or upstream dependency upgrades over long-lived ignores.
+vulnerabilities: []
+misconfigurations: []
+secrets: []
