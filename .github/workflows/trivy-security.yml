@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ env.TRIVY_CACHE_DIR }}
           key: trivy-db-${{ env.TRIVY_VERSION }}-${{ hashFiles('.trivyignore.yaml') }}
@@ -75,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ env.TRIVY_CACHE_DIR }}
           key: trivy-db-${{ env.TRIVY_VERSION }}-image
