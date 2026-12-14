@@ -48,6 +48,8 @@ jobs:
         run: pip3 install checkov
 
       - name: Run Unified Linting
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: make lint
 
   test:
@@ -73,4 +75,6 @@ jobs:
           terraform_version: 1.7.5
 
       - name: Run Java Tests
+        env:
+          MAVEN_OPTS: "-Daether.connector.http.retryHandler.count=5 -Dmaven.wagon.http.retryHandler.count=5"
         run: make test-java

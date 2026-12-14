@@ -17,7 +17,7 @@ COPY . /usr/src/build
 RUN mvn package -Dpackage_type=jar -DskipTests
 
 # Actual Container Code that will be run
-FROM gcr.io/distroless/java21-debian12:nonroot
+FROM gcr.io/distroless/java21-debian13:nonroot
 
 # Override to specify environment name
 ENV CBA_ENVIRONMENT local

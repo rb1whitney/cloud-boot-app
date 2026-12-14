@@ -19,11 +19,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/trivy-cache
           key: trivy-db-${{ env.TRIVY_VERSION }}-${{ hashFiles('.trivyignore.yaml') }}
           restore-keys: trivy-db-${{ env.TRIVY_VERSION }}-
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+      - name: Populate local Maven repository
+        run: mvn dependency:resolve -B -q -Daether.connector.http.retryHandler.count=5 -Dmaven.wagon.http.retryHandler.count=5
       - name: Install Trivy ${{ env.TRIVY_VERSION }}
         run: |
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
@@ -57,14 +65,14 @@ jobs:
             --exit-code 0 \
             Dockerfile helm/ terraform/ crossplane/
       - name: Upload FS SARIF
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        if: always() && hashFiles('trivy-fs.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-fs.sarif
           category: trivy-fs
       - name: Upload Config SARIF
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        if: always() && hashFiles('trivy-config.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config
@@ -74,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/trivy-cache
           key: trivy-db-${{ env.TRIVY_VERSION }}-image
@@ -109,14 +117,14 @@ jobs:
             --exit-code 1 \
             cloud-boot-app:ci
       - name: Upload Image SARIF
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        if: always() && hashFiles('trivy-image.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-image.sarif
           category: trivy-image
       - name: Upload CycloneDX SBOM
-        if: always()
-        uses: actions/upload-artifact@v4
+        if: always() && hashFiles('sbom-cloud-boot-app.cdx.json') != ''
+        uses: actions/upload-artifact@v7
         with:
           name: sbom-cloud-boot-app
           path: sbom-cloud-boot-app.cdx.json
