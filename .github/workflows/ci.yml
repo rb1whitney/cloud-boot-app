@@ -76,5 +76,5 @@ jobs:
 
       - name: Run Java Tests
         env:
-          MAVEN_OPTS: "-Daether.connector.http.retryHandler.count=5 -Dmaven.wagon.http.retryHandler.count=5"
+          MAVEN_OPTS: "-Daether.connector.connectTimeout=15000 -Daether.connector.requestTimeout=60000 -Daether.connector.http.retryHandler.count=5 -Dmaven.wagon.http.retryHandler.count=5"
         run: make test-java

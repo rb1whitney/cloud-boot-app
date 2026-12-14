@@ -31,7 +31,8 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
       - name: Populate local Maven repository
-        run: mvn dependency:resolve -B -q -Daether.connector.http.retryHandler.count=5 -Dmaven.wagon.http.retryHandler.count=5
+        timeout-minutes: 10
+        run: mvn dependency:resolve -B --no-transfer-progress -Daether.connector.connectTimeout=15000 -Daether.connector.requestTimeout=60000 -Daether.connector.http.retryHandler.count=5 -Dmaven.wagon.http.retryHandler.count=5
       - name: Install Trivy ${{ env.TRIVY_VERSION }}
         run: |
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
