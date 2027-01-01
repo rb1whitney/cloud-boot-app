@@ -10,7 +10,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
     </parent>
     <properties>
         <package_type>war</package_type>
@@ -115,7 +115,7 @@
                 <dependency>
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-                <version>3.2.1</version>
+                <version>3.3.0</version>
                 </dependency>
                 <dependency>
                 <groupId>org.projectlombok</groupId>
@@ -171,7 +171,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.6.1</version>
+                <version>3.7.0</version>
                 <configuration>
                     <argLine>-Dnet.bytebuddy.experimental=true ${argLine}</argLine>
                 </configuration>
