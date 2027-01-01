@@ -66,7 +66,7 @@ curl $B/actuator/health/readiness
 curl -u user:<password> -H 'Content-Type: application/json' -d '{"name":"first","description":"example"}' $B/api/v1/data
 curl -u user:<password> "$B/api/v1/data?page=0&size=5"
 ```
-For PostgreSQL or MySQL set `SPRING_PROFILES_ACTIVE=postgres` or `mysql`, plus `DATABASE_HOST`, `DATABASE_NAME` (default `cloud_boot_db`), `DATABASE_USERNAME` and `DATABASE_PASSWORD`.
+`h2` keeps data in memory only, so it must be asked for by name. The default profile is `postgres`, which needs `DATABASE_HOST`; without it the app stops at startup. For PostgreSQL or MySQL set `SPRING_PROFILES_ACTIVE=postgres` or `mysql`, plus `DATABASE_HOST`, `DATABASE_NAME` (default `cloud_boot_db`), `DATABASE_USERNAME` and `DATABASE_PASSWORD`.
 
 ### Container and Helm
 ```bash
@@ -87,8 +87,8 @@ helm test cloud-boot-app -n cloud-boot-app
 # Local development with Postgres Operator
 skaffold run -p local
 
-# Cloud-parity development with MySQL
-skaffold run -p mysql
+# Against a provisioned PostgreSQL instance (RDS or Cloud SQL)
+DATABASE_HOST=<instance address> DATABASE_SECRET=<secret with username and password> skaffold run -p cloud
 
 # Start dev loop in an on-demand namespace
 skaffold dev -n my-dev-namespace
@@ -98,7 +98,7 @@ skaffold dev -n my-dev-namespace
 ### Crossplane Composition Functions (v2)
 This project uses **Crossplane Pipeline Mode**. Compositions are in `crossplane/compositions/` and map claim parameters:
 - `dbSize`: database instance class or tier, and the application's memory request and limit (not CPU).
-- `dbEngine`, `dbVersion` (AWS): engine, JDBC URL and Spring profile. Set `dbVersion` for postgres; the default `8.0` is a MySQL version.
+- `dbEngine`, `dbVersion` (AWS): engine, JDBC URL and Spring profile. The default is PostgreSQL 17; for `mysql` set a MySQL `dbVersion` too.
 - Database credentials reach the application through a Secret.
 
 ### Switching Providers
@@ -119,11 +119,11 @@ A claim picks its composition with `compositionSelector.matchLabels.provider`. T
 
 | Provider | Also needs | Secret to create first |
 | :--- | :--- | :--- |
-| `aws` | AWS S3 and RDS providers | `rds-master-password` (key `password`) in `crossplane-system` |
+| `aws` | AWS S3 and RDS providers; network access from the cluster to RDS (not set up here) | `rds-master-password` (key `password`) in `crossplane-system` |
 | `gcp` | GCP Storage and SQL providers; network access from the cluster to Cloud SQL (not set up here). PostgreSQL 15 only | `cloudsql-app-credentials` (`username` = `cloudbootapp`, `password`) in `cloud-boot-app` |
 | `local` | Kubernetes provider, Zalando Postgres Operator | none: the operator creates it |
 
-> The compositions have not yet been run against a live Crossplane installation.
+> The compositions have not yet been run against a live Crossplane installation. The AWS and GCP fleet does not use them: its databases are made by Terraform in [managed-cloud-infra](https://github.com/rb1whitney/managed-cloud-infra).
 
 - **Terraform:** Located in `terraform/` for AWS deployment.
 - **Helm:** Located in `helm/cloud-boot-app` for Kubernetes deployments.

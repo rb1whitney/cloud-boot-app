@@ -6,8 +6,8 @@ metadata:
 spec:
   parameters:
     bucketName: "rb1-my-app-unique-bucket-2026"
-    dbEngine: "mysql"
-    dbVersion: "8.0"
+    dbEngine: "postgres"
+    dbVersion: "17"
     dbSize: "small"
     storageGB: 30
     replicaCount: 3

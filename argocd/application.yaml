@@ -34,6 +34,7 @@ spec:
     helm:
       valueFiles:
       - values.yaml
+      - values-local.yaml  # this cluster's Postgres; for AWS or GCP set database.host to the provisioned instance
   destination:
     server: https://kubernetes.default.svc
     namespace: cloud-boot-app

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The app no longer falls back to an in-memory database.** The default profile is `postgres`, and `postgres` and `mysql` need `DATABASE_HOST`; without it the app stops at startup. For a throwaway run set `SPRING_PROFILES_ACTIVE=h2`.
+- Helm chart 0.3.0: the default profile is `postgres`, so `database.host` must be set. The local values now use PostgreSQL.
+- Crossplane on AWS provisions PostgreSQL 17 instead of MySQL 8.0. **If a claim is live, do not apply this to it:** the engine of a running instance cannot be changed.
+- Skaffold profile `mysql` is now `cloud` and takes the address of a provisioned instance.
+
+### Fixed
+- Crossplane: the AWS database used an API group that does not exist; the local address and the GCP database name ended in formatting debris; `release.yaml` had no database host.
+
 ### Added
 - Standardized project documentation: `LICENSE`, `CONTRIBUTING.md`, `SUPPORT.md`, and `CHANGELOG.md`.
 - Refactored `AGENTS.md` to `AGENT.md` following the Unified Agentic Standard.
