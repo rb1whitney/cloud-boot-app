@@ -12,7 +12,7 @@ The application is architected around a **Clean N-Tier** pattern, isolating busi
 - **Service Tier (`com.dataservice.service`)**: The **Business Logic Orchestrator**. Decouples API consumers from the persistence layer and manages transactional boundaries via `DataService`.
 - **Persistence Tier (`com.dataservice.repository`)**: Abstraction layer via **Spring Data JPA** (`DataRepository`). Provides automated, type-safe CRUD operations with optimized paging and sorting.
 - **Domain Tier (`com.dataservice.domain`)**: JPA-annotated entity model (`Data`). Serves as the single truth for data structure and relational constraints.
-  - **Database Support**: **H2 (In-Memory)** for `dev` and `test` profiles; **MySQL** for production deployments via Spring Profiles.
+  - **Database Support**: **PostgreSQL** by default, always a provisioned instance on AWS and GCP. The app stops at startup without a database host. **H2 (In-Memory)** only for tests and when asked for by name; MySQL is still supported.
 - **Data Flow & DI**: The `Data` entity serves as both persistence model and DTO. Spring's `@Autowired` orchestrates dependency injection across layers.
 - **Packaging**: The application is packaged as a **WAR** file for standalone containers or cloud-native environments.
 

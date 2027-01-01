@@ -77,9 +77,9 @@ tolerations: []
 affinity: {}
 
 env:
-  spring_profiles_active: "h2,dev"
+  spring_profiles_active: postgres
 
-# Database used by the mysql and postgres profiles
+# Required: without a host the app does not start. For a throwaway run set env.spring_profiles_active=h2 instead
 database:
   host: ""
   name: cloud_boot_db

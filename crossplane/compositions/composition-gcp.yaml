@@ -66,18 +66,13 @@ spec:
         base:
           apiVersion: sql.gcp.upbound.io/v1beta1
           kind: Database
+          metadata:
+            annotations:
+              crossplane.io/external-name: cloudbootapp
           spec:
             forProvider:
               instanceSelector:
                 matchControllerRef: true
-        patches:
-        - fromFieldPath: "metadata.name"
-          toFieldPath: "metadata.annotations['crossplane.io/external-name']"
-          transforms:
-          - type: string
-            string:
-              type: Format
-              fmt: "cloudbootapp"
       # the app logs in with this user; create the Secret (keys "username", "password") first
       - name: cloudsql-user
         base:

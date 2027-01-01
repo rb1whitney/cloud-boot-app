@@ -10,6 +10,8 @@ ingress:
       paths:
         - path: /
           pathType: Prefix
+env:
+  spring_profiles_active: "postgres,dev"
 database:
   host: postgres-cluster
   name: cloud_boot_db

@@ -124,10 +124,11 @@ test-local:
 	kubectl get pvc -l app.kubernetes.io/name=postgres
 
 test-cloud:
-	@echo "==> Deploying to cloud with Skaffold (MySQL)..."
-	skaffold run -p mysql
-	@echo "==> Verifying AWS RDS claim..."
-	kubectl get rds -l app.kubernetes.io/name=mysql || echo "Warning: rds resource not found (custom resource expected?)"
+	@echo "==> Deploying to cloud with Skaffold (provisioned PostgreSQL)..."
+	@test -n "$$DATABASE_HOST" && test -n "$$DATABASE_SECRET" || { echo "Set DATABASE_HOST to the provisioned instance and DATABASE_SECRET to the Secret with its login"; exit 1; }
+	skaffold run -p cloud
+	@echo "==> Verifying the app reaches its database (readiness includes it)..."
+	kubectl rollout status deployment -l app.kubernetes.io/name=cloud-boot-app --timeout=180s
 
 verify-claims:
 	@echo "==> Checking CloudBootApp custom resource status..."
@@ -145,6 +146,7 @@ lint-crossplane:
 		grep -q "provider: $$p" crossplane/compositions/composition-$$p.yaml || { echo "composition-$$p.yaml: missing label provider: $$p"; exit 1; }; \
 		grep -q "provider: $$p" crossplane/claim-$$p.yaml || { echo "claim-$$p.yaml: does not select provider: $$p"; exit 1; }; \
 	done
+	python3 bin/check_databases.py
 
 check-provider:
 	@echo " $(PROVIDERS) " | grep -q " $(PROVIDER) " || { echo "PROVIDER must be one of: $(PROVIDERS)"; exit 1; }

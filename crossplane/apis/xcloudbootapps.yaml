@@ -36,11 +36,11 @@ spec:
                   dbEngine:
                     type: string
                     description: "Database engine (e.g., mysql, postgres)"
-                    default: "mysql"
+                    default: "postgres"
                   dbVersion:
                     type: string
                     description: "Database engine version"
-                    default: "8.0"
+                    default: "17"
                   dbSize:
                     type: string
                     description: "Size of the database (e.g., small, medium, large)"

@@ -63,6 +63,7 @@ spec:
               values:
                 env:
                   spring_profiles_active: "postgres,dev"
+                  spring_datasource_url: "jdbc:postgresql://cloud-boot-db.cloud-boot-app.svc.cluster.local:5432/app"
                 database:
                   credentialsSecret:
                     name: app.cloud-boot-db.credentials.postgresql.acid.zalan.do
@@ -75,14 +76,6 @@ spec:
           toFieldPath: "spec.forProvider.values.env.spring_profiles_active"
         - fromFieldPath: "spec.parameters.bucketName"
           toFieldPath: "spec.forProvider.values.env.s3_bucket_name"
-        - type: FromCompositeFieldPath
-          fromFieldPath: "metadata.name"
-          toFieldPath: "spec.forProvider.values.env.spring_datasource_url"
-          transforms:
-          - type: string
-            string:
-              type: Format
-              fmt: "jdbc:postgresql://cloud-boot-db.cloud-boot-app.svc.cluster.local:5432/app"
         - fromFieldPath: "spec.parameters.dbSize"
           toFieldPath: "spec.forProvider.values.resources.limits.memory"
           transforms:

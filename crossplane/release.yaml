@@ -15,7 +15,11 @@ spec:
       image:
         tag: "modernized"
       env:
-        spring_profiles_active: "mysql,prod"
+        spring_profiles_active: "postgres,prod"
+      database:
+        name: cloudbootapp
+        credentialsSecret:
+          name: rds-conn
       service:
         type: LoadBalancer
       resources:
@@ -25,5 +29,13 @@ spec:
         requests:
           cpu: 500m
           memory: 1Gi
+    # the address of the instance that claim-aws.yaml provisions
+    set:
+      - name: database.host
+        valueFrom:
+          secretKeyRef:
+            namespace: cloud-boot-app
+            name: rds-conn
+            key: host
   providerConfigRef:
     name: helm-provider-config

@@ -26,7 +26,8 @@ portForward:
     localPort: 8090
 # a profile replaces the release list, so each repeats the chart and image settings
 profiles:
-  - name: mysql
+  # needs DATABASE_HOST (the provisioned instance) and DATABASE_SECRET (keys "username" and "password")
+  - name: cloud
     deploy:
       helm:
         releases:
@@ -35,11 +36,13 @@ profiles:
             setValueTemplates:
               image.repository: "{{.IMAGE_REPO_cloud_boot_app}}"
               image.tag: "{{.IMAGE_TAG_cloud_boot_app}}@{{.IMAGE_DIGEST_cloud_boot_app}}"
+              database.host: "{{.DATABASE_HOST}}"
+              database.credentialsSecret.name: "{{.DATABASE_SECRET}}"
             wait: true
             valuesFiles:
               - helm/cloud-boot-app/values.yaml
             setValues:
-              env.spring_profiles_active: "mysql,prod"
+              env.spring_profiles_active: "postgres,prod"
   - name: local
     activation:
       - command: dev

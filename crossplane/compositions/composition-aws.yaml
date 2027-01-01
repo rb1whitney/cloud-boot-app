@@ -34,7 +34,7 @@ spec:
           toFieldPath: "status.s3BucketName"
       - name: rds-instance
         base:
-          apiVersion: database.aws.upbound.io/v1beta1
+          apiVersion: rds.aws.upbound.io/v1beta1
           kind: Instance
           spec:
             forProvider:
@@ -47,6 +47,8 @@ spec:
                 name: rds-master-password
                 key: password
               skipFinalSnapshot: false
+              storageEncrypted: true
+              publiclyAccessible: false
             writeConnectionSecretToRef:
               namespace: cloud-boot-app
               name: rds-conn

@@ -11,7 +11,7 @@ data:
   app:
     replicaCount: 1
     imageTag: "modernized"
-    springProfiles: "h2,dev"
+    springProfiles: "postgres,dev"
 ---
 apiVersion: apiextensions.crossplane.io/v1alpha1
 kind: EnvironmentConfig
@@ -26,4 +26,4 @@ data:
   app:
     replicaCount: 5
     imageTag: "latest"
-    springProfiles: "mysql,prod"
+    springProfiles: "postgres,prod"

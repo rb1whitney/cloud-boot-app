@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Loads the packaged application.yml: src/test/resources otherwise replaces it entirely
 @SpringBootTest(classes = DataServiceSpringController.class, properties = {
         "spring.config.location=file:target/classes/application.yml",
+        "spring.profiles.active=h2",
         "spring.datasource.url=jdbc:h2:mem:deployed;MODE=MySQL"
 })
 public class DeployedConfigTest {
